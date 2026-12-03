@@ -36,7 +36,7 @@ public final class AuthMeReflectionHook implements Listener {
                     try {
                         Object playerObj = loginEventClass.getMethod("getPlayer").invoke(event);
                         if (playerObj instanceof Player player) {
-                            plugin.verifyAndActivateAsync(player);
+                            plugin.onPlayerAuthAuthenticated(player);
                         }
                     } catch (Throwable ignoredErr) {
                         // Never disrupt AuthMe login flow.

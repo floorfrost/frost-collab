@@ -1,6 +1,7 @@
 package com.floorfrost.frostcollab.listeners;
 
 import com.floorfrost.frostcollab.FrostCollabPlugin;
+import com.floorfrost.frostcollab.style.PresetRegistry.ResolvedStyle;
 import com.floorfrost.frostcollab.verify.VerifyClient;
 import io.papermc.paper.chat.ChatRenderer;
 import io.papermc.paper.event.player.AsyncChatEvent;
@@ -15,7 +16,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
 /**
- * Coordinates pre-login verification, Frost Launcher join messages, chat badges, world changes, and cleanup.
+ * Coordinates pre-login verification, custom rank/Frost join messages, chat prefixes, and effect cleanup.
  */
 public final class PlayerLifecycleListener implements Listener {
     private final FrostCollabPlugin plugin;
@@ -44,10 +45,20 @@ public final class PlayerLifecycleListener implements Listener {
         VerifyClient.VerifyResult cached = plugin.consumePreLoginVerification(player);
         if (cached.verified()) {
             plugin.activateVerifiedPlayer(player, cached.launcherVersion(), true);
-            if (plugin.getTagManager().shouldCustomizeJoinMessage() && event.joinMessage() != null) {
-                event.joinMessage(plugin.getTagManager().formatJoinMessage(player.getName(), cached.launcherVersion()));
+            ResolvedStyle style = plugin.resolveEffectiveStyle(player);
+            if (plugin.getTagManager().shouldCustomizeLauncherJoin() && event.joinMessage() != null && style != null) {
+                event.joinMessage(plugin.getTagManager().formatJoinMessage(player.getName(), style, true, cached.launcherVersion()));
             }
             return;
+        }
+
+        // Apply always-active collaborator/granted rank styles immediately on join
+        ResolvedStyle alwaysStyle = plugin.resolveEffectiveStyle(player);
+        if (alwaysStyle != null) {
+            plugin.refreshPlayerPresentation(player, true);
+            if (plugin.getTagManager().shouldCustomizeAlwaysActiveJoin() && event.joinMessage() != null) {
+                event.joinMessage(plugin.getTagManager().formatJoinMessage(player.getName(), alwaysStyle, false, ""));
+            }
         }
 
         plugin.verifyAndActivateAsync(player, true);
@@ -71,10 +82,11 @@ public final class PlayerLifecycleListener implements Listener {
             return;
         }
         Player player = event.getPlayer();
-        if (!plugin.isFrostPlayer(player.getUniqueId())) {
+        ResolvedStyle style = plugin.resolveEffectiveStyle(player);
+        if (style == null) {
             return;
         }
-        Component tag = plugin.getTagManager().getModernTag();
+        Component tag = style.combinedModernTag();
         ChatRenderer previous = event.renderer();
         event.renderer((source, sourceDisplayName, message, viewer) ->
             previous.render(source, tag.append(sourceDisplayName), message, viewer)

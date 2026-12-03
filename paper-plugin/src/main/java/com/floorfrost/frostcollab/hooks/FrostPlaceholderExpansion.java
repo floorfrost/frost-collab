@@ -1,13 +1,15 @@
 package com.floorfrost.frostcollab.hooks;
 
 import com.floorfrost.frostcollab.FrostCollabPlugin;
+import com.floorfrost.frostcollab.style.PresetRegistry.ResolvedStyle;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * PlaceholderAPI expansion exposing %frost_tag%, %frost_tag_legacy%, %frost_active%, and %frost_version%.
+ * PlaceholderAPI expansion exposing %frost_tag%, %frost_tag_legacy%, %frost_preset%, %frost_active%, %frost_version%.
  */
 public final class FrostPlaceholderExpansion extends PlaceholderExpansion {
     private static final LegacyComponentSerializer LEGACY_AMPERSAND = LegacyComponentSerializer.legacyAmpersand();
@@ -45,16 +47,23 @@ public final class FrostPlaceholderExpansion extends PlaceholderExpansion {
     }
 
     @Override
-    public String onRequest(OfflinePlayer player, @NotNull String params) {
-        if (player == null) {
+    public String onRequest(OfflinePlayer offlinePlayer, @NotNull String params) {
+        if (offlinePlayer == null) {
             return "";
         }
-        boolean active = plugin.isFrostPlayer(player.getUniqueId());
+        ResolvedStyle style = offlinePlayer instanceof Player online
+            ? plugin.resolveEffectiveStyle(online)
+            : plugin.resolveEffectiveStyle(offlinePlayer.getUniqueId(), offlinePlayer.getName());
+        boolean active = style != null;
         return switch (params.toLowerCase()) {
             case "active" -> active ? "true" : "false";
-            case "tag" -> active ? LEGACY_SECTION.serialize(plugin.getTagManager().getModernTag()) : "";
-            case "tag_legacy" -> active ? LEGACY_AMPERSAND.serialize(plugin.getTagManager().getLegacySafeTag()) : "";
-            case "version" -> active ? plugin.getVerifiedVersion(player.getUniqueId()) : "";
+            case "tag" -> active ? LEGACY_SECTION.serialize(style.combinedModernTag()) : "";
+            case "tag_legacy" -> active ? LEGACY_AMPERSAND.serialize(style.combinedLegacyTag()) : "";
+            case "preset" -> active ? style.primary().id() : "";
+            case "extra_tag" -> (active && style.extra() != null) ? style.extra().id() : "";
+            case "version" -> plugin.isVerifiedViaLauncher(offlinePlayer.getUniqueId())
+                ? plugin.getVerifiedVersion(offlinePlayer.getUniqueId())
+                : "";
             default -> null;
         };
     }

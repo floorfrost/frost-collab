@@ -2,6 +2,8 @@ package com.floorfrost.frostcollab.display;
 
 import com.floorfrost.frostcollab.FrostCollabPlugin;
 import com.floorfrost.frostcollab.compat.ClientCompat;
+import com.floorfrost.frostcollab.style.PresetRegistry.ResolvedStyle;
+import com.floorfrost.frostcollab.style.TagPreset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -26,20 +28,18 @@ import org.bukkit.entity.TextDisplay;
 import org.bukkit.scheduler.BukkitTask;
 
 /**
- * Renders luminous frosted particle spirals, halo sparkles, and full-bright shining TextDisplay badges.
+ * Renders preset-themed particle spirals, halo sparkles, and glowing shining TextDisplay badges.
  */
 public final class FrostAnimationManager {
     private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
-    private static final String DEFAULT_SHIMMER_TEMPLATE =
-        "<#E0FBFF>{sparkle} <gradient:#0284C7:#7DD3FC:#FFFFFF:#BAE6FD:#0284C7:{phase}><bold>[Frost]</bold></gradient> <#E0FBFF>{sparkle}";
-    private static final List<String> SPARKLE_GLYPHS = List.of("❄", "✦", "❄", "✧");
-    private static final Color BADGE_BACKDROP = Color.fromARGB(135, 8, 34, 68);
-    private static final Particle.DustOptions ICE_CYAN_DUST = new Particle.DustOptions(Color.fromRGB(56, 189, 248), 0.78f);
-    private static final Particle.DustOptions FROST_WHITE_DUST = new Particle.DustOptions(Color.fromRGB(224, 248, 255), 0.72f);
+    private static final double DUAL_BADGE_EXTRA_Y_OFFSET = 0.24;
+
+    private record ActiveDisplay(TextDisplay entity, String styleKey) {}
 
     private final FrostCollabPlugin plugin;
     private final ClientCompat compat;
-    private final Map<UUID, TextDisplay> floatingDisplays = new ConcurrentHashMap<>();
+    private final Map<UUID, ActiveDisplay> floatingDisplays = new ConcurrentHashMap<>();
+    private final Map<String, List<Component>> shimmerFrameCache = new ConcurrentHashMap<>();
 
     private BukkitTask animationTask;
     private long tickCounter = 0L;
@@ -50,17 +50,14 @@ public final class FrostAnimationManager {
     private boolean playJoinSound;
     private Sound joinSound;
     private boolean particlesEnabled;
-    private Particle primaryParticle;
-    private Particle secondaryParticle;
-    private Particle crownParticle;
     private boolean dustAuraEnabled;
     private int perFrameCount;
     private double helixRadius;
     private boolean displayAuraEnabled;
     private double displayYOffset;
     private int glowBrightness;
+    private int shimmerSteps;
     private boolean showDisplayToSelf;
-    private List<Component> displayFrames = List.of();
 
     public FrostAnimationManager(FrostCollabPlugin plugin, ClientCompat compat) {
         this.plugin = plugin;
@@ -70,6 +67,7 @@ public final class FrostAnimationManager {
 
     public void reload(FileConfiguration config) {
         stop();
+        shimmerFrameCache.clear();
 
         this.enabled = config.getBoolean("animation.enabled", true);
         this.tickInterval = Math.max(2, config.getInt("animation.tick-interval", 2));
@@ -78,9 +76,6 @@ public final class FrostAnimationManager {
         this.joinSound = resolveSound(config.getString("animation.join-sound", "minecraft:block.amethyst_block.chime"));
 
         this.particlesEnabled = config.getBoolean("animation.particles.enabled", true);
-        this.primaryParticle = resolveParticle(config.getString("animation.particles.primary", "SNOWFLAKE"), Particle.SNOWFLAKE);
-        this.secondaryParticle = resolveParticle(config.getString("animation.particles.secondary", "GLOW"), Particle.GLOW);
-        this.crownParticle = resolveParticle(config.getString("animation.particles.crown-particle", "END_ROD"), Particle.END_ROD);
         this.dustAuraEnabled = config.getBoolean("animation.particles.dust-aura", true);
         this.perFrameCount = Math.max(1, Math.min(6, config.getInt("animation.particles.per-frame-count", 2)));
         this.helixRadius = Math.max(0.4, Math.min(1.8, config.getDouble("animation.particles.helix-radius", 0.78)));
@@ -88,23 +83,8 @@ public final class FrostAnimationManager {
         this.displayAuraEnabled = config.getBoolean("animation.display-aura.enabled", true);
         this.displayYOffset = config.getDouble("animation.display-aura.y-offset", 2.38);
         this.glowBrightness = Math.max(0, Math.min(15, config.getInt("animation.display-aura.glow-brightness", 15)));
+        this.shimmerSteps = Math.max(6, Math.min(48, config.getInt("animation.display-aura.shimmer-steps", 16)));
         this.showDisplayToSelf = config.getBoolean("animation.display-aura.show-to-self", false);
-
-        List<String> rawFrames = config.getStringList("animation.display-aura.frames");
-        if (!rawFrames.isEmpty()) {
-            List<Component> parsed = new ArrayList<>(rawFrames.size());
-            for (String frame : rawFrames) {
-                parsed.add(MINI_MESSAGE.deserialize(frame));
-            }
-            this.displayFrames = List.copyOf(parsed);
-        } else {
-            String template = config.getString("animation.display-aura.shimmer-template", DEFAULT_SHIMMER_TEMPLATE);
-            if (template == null || template.isBlank()) {
-                template = DEFAULT_SHIMMER_TEMPLATE;
-            }
-            int steps = Math.max(4, Math.min(48, config.getInt("animation.display-aura.shimmer-steps", 16)));
-            this.displayFrames = buildShimmerFrames(template, steps);
-        }
 
         if (enabled) {
             start();
@@ -126,8 +106,11 @@ public final class FrostAnimationManager {
         clearAllDisplays();
     }
 
-    public void playJoinBurst(Player player) {
-        if (!enabled || player == null || !player.isOnline()) {
+    public void playJoinBurst(Player player, ResolvedStyle style) {
+        if (!enabled || player == null || !player.isOnline() || style == null) {
+            return;
+        }
+        if (plugin.isEffectsPausedFor(player)) {
             return;
         }
         Location base = player.getLocation();
@@ -136,20 +119,32 @@ public final class FrostAnimationManager {
             return;
         }
 
+        TagPreset primary = style.primary();
         if (joinBurst) {
             int ringPoints = 20;
             for (int i = 0; i < ringPoints; i++) {
                 double angle = (2.0 * Math.PI * i) / ringPoints;
                 double cos = Math.cos(angle);
                 double sin = Math.sin(angle);
-                spawnConfiguredParticle(world, primaryParticle, base.clone().add(cos * 0.9, 0.28 + (i % 3) * 0.25, sin * 0.9), 1, 0.03, 0.12, 0.03, 0.01, ICE_CYAN_DUST);
+                spawnConfiguredParticle(
+                    world,
+                    primary.primaryParticle(),
+                    base.clone().add(cos * 0.9, 0.28 + (i % 3) * 0.25, sin * 0.9),
+                    1,
+                    0.03,
+                    0.12,
+                    0.03,
+                    0.01,
+                    primary.dustPrimary()
+                );
                 if (dustAuraEnabled && i % 2 == 0) {
-                    world.spawnParticle(Particle.DUST, base.clone().add(cos * 1.25, 0.22, sin * 1.25), 1, 0.02, 0.04, 0.02, 0.0, i % 4 == 0 ? FROST_WHITE_DUST : ICE_CYAN_DUST);
+                    Particle.DustOptions ringDust = (i % 4 == 0) ? primary.dustSecondary() : primary.dustPrimary();
+                    world.spawnParticle(Particle.DUST, base.clone().add(cos * 1.25, 0.22, sin * 1.25), 1, 0.02, 0.04, 0.02, 0.0, ringDust);
                 }
             }
             Location chest = base.clone().add(0, 1.15, 0);
-            spawnConfiguredParticle(world, secondaryParticle, chest, 14, 0.42, 0.52, 0.42, 0.02, FROST_WHITE_DUST);
-            spawnConfiguredParticle(world, crownParticle, chest.clone().add(0, 0.65, 0), 10, 0.28, 0.35, 0.28, 0.03, ICE_CYAN_DUST);
+            spawnConfiguredParticle(world, primary.secondaryParticle(), chest, 14, 0.42, 0.52, 0.42, 0.02, primary.dustSecondary());
+            spawnConfiguredParticle(world, primary.crownParticle(), chest.clone().add(0, 0.65, 0), 10, 0.28, 0.35, 0.28, 0.03, primary.dustPrimary());
         }
         if (playJoinSound && joinSound != null) {
             Location center = base.clone().add(0, 1.0, 0);
@@ -159,34 +154,34 @@ public final class FrostAnimationManager {
     }
 
     public void removePlayerEffects(UUID uuid) {
-        TextDisplay display = floatingDisplays.remove(uuid);
-        if (display != null && display.isValid()) {
-            display.remove();
+        ActiveDisplay active = floatingDisplays.remove(uuid);
+        if (active != null && active.entity() != null && active.entity().isValid()) {
+            active.entity().remove();
         }
     }
 
     public void clearAllDisplays() {
-        for (TextDisplay display : floatingDisplays.values()) {
-            if (display != null && display.isValid()) {
-                display.remove();
+        for (ActiveDisplay active : floatingDisplays.values()) {
+            if (active != null && active.entity() != null && active.entity().isValid()) {
+                active.entity().remove();
             }
         }
         floatingDisplays.clear();
     }
 
     /**
-     * Ensure newly joined modern Java viewers see active glowing Frost displays while Bedrock/<1.19.4 never receive them.
+     * Ensure modern Java viewers see active glowing badges while Bedrock/<1.19.4 clients never receive them.
      */
     public void syncViewerVisibility(Player viewer) {
         if (viewer == null || !viewer.isOnline()) {
             return;
         }
         boolean canSeeDisplay = compat.supportsDisplayEntities(viewer);
-        for (Map.Entry<UUID, TextDisplay> entry : floatingDisplays.entrySet()) {
+        for (Map.Entry<UUID, ActiveDisplay> entry : floatingDisplays.entrySet()) {
             if (!showDisplayToSelf && entry.getKey().equals(viewer.getUniqueId())) {
                 continue;
             }
-            TextDisplay display = entry.getValue();
+            TextDisplay display = entry.getValue().entity();
             if (display == null || !display.isValid()) {
                 continue;
             }
@@ -203,34 +198,41 @@ public final class FrostAnimationManager {
         double angleA = (tickCounter * 0.26) % (2.0 * Math.PI);
         double angleB = angleA + Math.PI;
         double verticalWave = 0.22 + ((tickCounter % 18) / 18.0) * 1.65;
-        Component currentFrame = displayFrames.get((int) (tickCounter % displayFrames.size()));
+        int frameIndex = (int) (tickCounter % shimmerSteps);
 
         for (Player player : Bukkit.getOnlinePlayers()) {
             UUID uuid = player.getUniqueId();
-            if (!plugin.isFrostPlayer(uuid) || player.getGameMode() == GameMode.SPECTATOR || player.isInvisible()) {
+            ResolvedStyle style = plugin.resolveEffectiveStyle(player);
+            if (style == null
+                || plugin.isEffectsPausedFor(player)
+                || player.getGameMode() == GameMode.SPECTATOR
+                || player.isInvisible()) {
                 removePlayerEffects(uuid);
                 continue;
             }
 
             if (particlesEnabled) {
-                renderPlayerAura(player, angleA, angleB, verticalWave);
+                renderPlayerAura(player, style, angleA, angleB, verticalWave);
             }
 
             if (displayAuraEnabled) {
-                updateFloatingDisplay(player, currentFrame);
+                List<Component> frames = getFramesForStyle(style);
+                Component currentFrame = frames.get(frameIndex % frames.size());
+                updateFloatingDisplay(player, style, currentFrame);
             } else {
                 removePlayerEffects(uuid);
             }
         }
     }
 
-    private void renderPlayerAura(Player player, double angleA, double angleB, double verticalWave) {
+    private void renderPlayerAura(Player player, ResolvedStyle style, double angleA, double angleB, double verticalWave) {
         Location base = player.getLocation();
         World world = base.getWorld();
         if (world == null) {
             return;
         }
 
+        TagPreset primary = style.primary();
         double cosA = Math.cos(angleA);
         double sinA = Math.sin(angleA);
         double cosB = Math.cos(angleB);
@@ -239,39 +241,47 @@ public final class FrostAnimationManager {
         Location spiralA = base.clone().add(cosA * helixRadius, verticalWave, sinA * helixRadius);
         Location spiralB = base.clone().add(cosB * helixRadius, 2.02 - verticalWave, sinB * helixRadius);
 
-        spawnConfiguredParticle(world, primaryParticle, spiralA, perFrameCount, 0.04, 0.04, 0.04, 0.004, ICE_CYAN_DUST);
-        spawnConfiguredParticle(world, secondaryParticle, spiralB, 1, 0.03, 0.04, 0.03, 0.003, FROST_WHITE_DUST);
+        spawnConfiguredParticle(world, primary.primaryParticle(), spiralA, perFrameCount, 0.04, 0.04, 0.04, 0.004, primary.dustPrimary());
+        spawnConfiguredParticle(world, primary.secondaryParticle(), spiralB, 1, 0.03, 0.04, 0.03, 0.003, primary.dustSecondary());
 
         if (dustAuraEnabled) {
-            Particle.DustOptions dust = (tickCounter % 2 == 0) ? ICE_CYAN_DUST : FROST_WHITE_DUST;
-            world.spawnParticle(Particle.DUST, spiralA, 1, 0.02, 0.02, 0.02, 0.0, dust);
-            world.spawnParticle(Particle.DUST, spiralB, 1, 0.02, 0.02, 0.02, 0.0, dust == ICE_CYAN_DUST ? FROST_WHITE_DUST : ICE_CYAN_DUST);
+            Particle.DustOptions dustA = (tickCounter % 2 == 0) ? primary.dustPrimary() : primary.dustSecondary();
+            Particle.DustOptions dustB = (dustA == primary.dustPrimary()) ? primary.dustSecondary() : primary.dustPrimary();
+            world.spawnParticle(Particle.DUST, spiralA, 1, 0.02, 0.02, 0.02, 0.0, dustA);
+            world.spawnParticle(Particle.DUST, spiralB, 1, 0.02, 0.02, 0.02, 0.0, dustB);
         }
 
-        // Orbiting crown sparkles gently haloing the glowing [Frost] badge
+        // Halo sparkle orbiting around the overhead glowing badge
         if (tickCounter % 3 == 0) {
             double crownAngle = angleA * 1.4;
             double crownRadius = 0.42;
+            double haloHeight = displayYOffset + (style.isDual() ? DUAL_BADGE_EXTRA_Y_OFFSET : 0.0) - 0.14;
             Location haloPoint = base.clone().add(
                 Math.cos(crownAngle) * crownRadius,
-                displayYOffset - 0.14,
+                haloHeight,
                 Math.sin(crownAngle) * crownRadius
             );
-            spawnConfiguredParticle(world, crownParticle, haloPoint, 1, 0.01, 0.01, 0.01, 0.002, FROST_WHITE_DUST);
+            spawnConfiguredParticle(world, primary.crownParticle(), haloPoint, 1, 0.01, 0.01, 0.01, 0.002, primary.dustPrimary());
+            if (dustAuraEnabled) {
+                world.spawnParticle(Particle.DUST, haloPoint, 1, 0.01, 0.01, 0.01, 0.0, primary.dustPrimary());
+            }
         }
     }
 
-    private void updateFloatingDisplay(Player owner, Component frameText) {
+    private void updateFloatingDisplay(Player owner, ResolvedStyle style, Component frameText) {
         UUID uuid = owner.getUniqueId();
-        double yOffset = displayYOffset - (owner.isSneaking() ? 0.30 : 0.0);
-        Location target = owner.getLocation().add(0, yOffset, 0);
-        TextDisplay display = floatingDisplays.get(uuid);
+        double baseY = displayYOffset + (style.isDual() ? DUAL_BADGE_EXTRA_Y_OFFSET : 0.0) - (owner.isSneaking() ? 0.30 : 0.0);
+        Location target = owner.getLocation().add(0, baseY, 0);
+        ActiveDisplay active = floatingDisplays.get(uuid);
+        TextDisplay display = active != null ? active.entity() : null;
+        boolean styleChanged = active != null && !style.teamKey().equals(active.styleKey());
 
-        if (display == null || !display.isValid() || !display.getWorld().equals(owner.getWorld())) {
+        if (display == null || !display.isValid() || !display.getWorld().equals(owner.getWorld()) || styleChanged) {
             if (display != null && display.isValid()) {
                 display.remove();
             }
-            display = owner.getWorld().spawn(target, TextDisplay.class, spawned -> {
+            Color backdrop = style.primary().backdropColor();
+            TextDisplay spawnedDisplay = owner.getWorld().spawn(target, TextDisplay.class, spawned -> {
                 spawned.setPersistent(false);
                 spawned.setVisibleByDefault(false);
                 spawned.setBillboard(Display.Billboard.CENTER);
@@ -280,13 +290,13 @@ public final class FrostAnimationManager {
                 spawned.setSeeThrough(false);
                 spawned.setBrightness(new Display.Brightness(glowBrightness, glowBrightness));
                 spawned.setTeleportDuration(Math.min(3, tickInterval));
-                spawned.setBackgroundColor(BADGE_BACKDROP);
+                spawned.setBackgroundColor(backdrop);
                 spawned.text(frameText);
             });
-            floatingDisplays.put(uuid, display);
+            floatingDisplays.put(uuid, new ActiveDisplay(spawnedDisplay, style.teamKey()));
             for (Player viewer : Bukkit.getOnlinePlayers()) {
                 if ((showDisplayToSelf || !viewer.getUniqueId().equals(uuid)) && compat.supportsDisplayEntities(viewer)) {
-                    viewer.showEntity(plugin, display);
+                    viewer.showEntity(plugin, spawnedDisplay);
                 }
             }
             return;
@@ -296,16 +306,21 @@ public final class FrostAnimationManager {
         display.teleport(target);
     }
 
-    private static List<Component> buildShimmerFrames(String template, int steps) {
+    private List<Component> getFramesForStyle(ResolvedStyle style) {
+        return shimmerFrameCache.computeIfAbsent(style.teamKey(), ignored -> buildShimmerFrames(style, shimmerSteps));
+    }
+
+    private static List<Component> buildShimmerFrames(ResolvedStyle style, int steps) {
         List<Component> frames = new ArrayList<>(steps);
-        int glyphBucketSize = Math.max(1, steps / SPARKLE_GLYPHS.size());
+        TagPreset primary = style.primary();
+        TagPreset extra = style.extra();
         for (int i = 0; i < steps; i++) {
             double phase = -1.0 + (2.0 * i / steps);
-            String sparkle = SPARKLE_GLYPHS.get((i / glyphBucketSize) % SPARKLE_GLYPHS.size());
-            String formatted = template
-                .replace("{phase}", String.format(Locale.ROOT, "%.3f", phase))
-                .replace("{sparkle}", sparkle);
-            frames.add(MINI_MESSAGE.deserialize(formatted));
+            String primaryLine = primary.formatShimmerLine(phase, i, steps);
+            String fullMarkup = extra != null
+                ? extra.formatShimmerLine(-phase, i, steps) + "\n" + primaryLine
+                : primaryLine;
+            frames.add(MINI_MESSAGE.deserialize(fullMarkup));
         }
         return List.copyOf(frames);
     }
@@ -329,17 +344,6 @@ public final class FrostAnimationManager {
             world.spawnParticle(particle, location, count, offsetX, offsetY, offsetZ, extra);
         } else if (dataType == Particle.DustOptions.class) {
             world.spawnParticle(particle, location, count, offsetX, offsetY, offsetZ, 0.0, dustFallback);
-        }
-    }
-
-    private static Particle resolveParticle(String name, Particle fallback) {
-        if (name == null || name.isBlank()) {
-            return fallback;
-        }
-        try {
-            return Particle.valueOf(name.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException ex) {
-            return fallback;
         }
     }
 

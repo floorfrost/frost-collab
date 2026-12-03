@@ -1,8 +1,8 @@
 name: FrostCollab
-version: 1.1.0
+version: 1.2.0
 main: com.floorfrost.frostcollab.FrostCollabPlugin
 api-version: "26.1"
-description: Universal Frost Launcher player verification, glowing [Frost] badges, frosted particles, and join messages for Paper 26.1 - 26.3.
+description: Universal Frost Launcher verification, custom glow/particle tags (Frost, Dark, Owner, Pro), and self-effect toggle for Paper 26.1 - 26.3.
 authors:
   - Floor Frost Creations
 softdepend:
@@ -17,11 +17,22 @@ softdepend:
 
 commands:
   frostcollab:
-    description: Manage and test FrostCollab verification, tags, and animations.
-    usage: /frostcollab <status|reload|verify|test> [player]
-    permission: frostcollab.admin
+    description: Manage FrostCollab tags, presets, verification, and effects.
+    aliases: [fc, frost, ftag]
+    usage: /fc <tag|effect|status|reload|verify|test> [args...]
+  frosteffect:
+    description: Pause, resume, or toggle your own Frost/tag particles and overhead effects.
+    aliases: [feffect, fe, ftoggle]
+    usage: /fe [on|off|pause|resume|toggle|status]
+    permission: frostcollab.effect.self
 
 permissions:
   frostcollab.admin:
-    description: Allows managing and testing FrostCollab features.
+    description: Allows managing FrostCollab config reload and full administration.
     default: op
+  frostcollab.tag:
+    description: Allows granting and removing custom FrostCollab tags for players.
+    default: op
+  frostcollab.effect.self:
+    description: Allows a player to pause, resume, or toggle their own FrostCollab visual effects.
+    default: true

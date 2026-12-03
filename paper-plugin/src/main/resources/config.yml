@@ -1,5 +1,5 @@
 # FrostCollab configuration for Paper 26.1 - 26.3 (ViaBackwards + GeyserMC + Offline-Mode ready)
-config-version: 2
+config-version: 3
 
 verify-api:
   # Public URL of your deployed frost-verify-api (no trailing slash)
@@ -12,7 +12,7 @@ verify-api:
   send-ip-hash-only: true
   # HTTP request timeout in milliseconds
   timeout-ms: 3500
-  # Max wait during AsyncPlayerPreLoginEvent so the custom Frost join message fires immediately on join
+  # Max wait during AsyncPlayerPreLoginEvent so custom join messages fire synchronously on join
   pre-login-timeout-ms: 1800
   # Re-check online players every N seconds (0 disables periodic refresh after join)
   recheck-interval-seconds: 45
@@ -20,14 +20,13 @@ verify-api:
 offline-security:
   # Skip Geyser/Floodgate Bedrock accounts so they never collide with Java offline names
   skip-floodgate-bedrock: true
-  # If true and AuthMe is installed, wait until the player logs in before revealing [Frost] tag & aura
+  # If true and AuthMe is installed, wait until the player logs in before revealing tags & effects
   require-auth-plugin-login: false
 
 tag:
   enabled: true
-  # MiniMessage format used for modern Paper chat, tab, and PlaceholderAPI (%frost_tag%)
+  # Default MiniMessage & legacy format overrides for the 'frost' preset
   format-modern: "<#E0FBFF>❄ <gradient:#FFFFFF:#7DD3FC:#38BDF8:#E0F2FE><bold>[Frost]</bold></gradient> "
-  # Legacy/ASCII-safe format for scoreboard nametags and Geyser/legacy clients
   format-legacy-safe: "&f&l[&b&lFrost&f&l]&r "
   # Set to false if TAB or LuckPerms already manages nametags using %frost_tag%
   apply-scoreboard-nametag: true
@@ -35,14 +34,73 @@ tag:
   apply-tab-list-name: true
   # Prepend tag in Paper AsyncChatEvent (set false if your chat plugin uses %frost_tag%)
   apply-chat-prefix: true
-  team-name: "00_frost"
+
+tag-command:
+  # Usernames allowed to run /fc tag (give/extra/clear/list/presets) even without OP
+  trusted-players:
+    - "D4RKANI"
+
+# Initial per-player rank seeds (persisted & managed live in plugins/FrostCollab/players.yml)
+players:
+  D4RKANI:
+    preset: "dark"
+    extra-tag: "owner"
+    always-active: true
+
+# Reusable tag + particle presets (/fc tag presets). Add your own custom presets here too!
+presets:
+  frost:
+    display-name: "Frost"
+    tag-modern: "<#E0FBFF>❄ <gradient:#FFFFFF:#7DD3FC:#38BDF8:#E0F2FE><bold>[Frost]</bold></gradient> "
+    tag-legacy-safe: "&f&l[&b&lFrost&f&l]&r "
+    team-color: "aqua"
+    primary-particle: "SNOWFLAKE"
+    secondary-particle: "GLOW"
+    crown-particle: "END_ROD"
+    dust-primary: "#38BDF8"
+    dust-secondary: "#E0F8FF"
+    backdrop-argb: "#87082244"
+  dark:
+    display-name: "Dark"
+    tag-modern: "<#F3E8FF>✦ <gradient:#FFFFFF:#E879F9:#A855F7:#C084FC><bold>[Dark]</bold></gradient> "
+    tag-legacy-safe: "&5&l[&d&lDark&5&l]&r "
+    team-color: "light_purple"
+    primary-particle: "WITCH"
+    secondary-particle: "PORTAL"
+    crown-particle: "WITCH"
+    dust-primary: "#A855F7"
+    dust-secondary: "#E879F9"
+    backdrop-argb: "#9122083A"
+  pro:
+    display-name: "Pro"
+    tag-modern: "<#DBEAFE>⚡ <gradient:#93C5FD:#2563EB:#1E3A8A:#60A5FA><bold>[Pro]</bold></gradient> "
+    tag-legacy-safe: "&1&l[&9&lPro&1&l]&r "
+    team-color: "blue"
+    primary-particle: "NAUTILUS"
+    secondary-particle: "ENCHANT"
+    crown-particle: "NAUTILUS"
+    dust-primary: "#1D4ED8"
+    dust-secondary: "#1E3A8A"
+    backdrop-argb: "#9107163B"
+  owner:
+    display-name: "Owner"
+    tag-modern: "<#FEF9C3>★ <gradient:#FFFFFF:#FDE047:#EAB308:#FEF08A><bold>[Owner]</bold></gradient> "
+    tag-legacy-safe: "&6&l[&e&lOwner&6&l]&r "
+    team-color: "yellow"
+    primary-particle: "WAX_ON"
+    secondary-particle: "END_ROD"
+    crown-particle: "END_ROD"
+    dust-primary: "#EAB308"
+    dust-secondary: "#FEF08A"
+    backdrop-argb: "#912E2004"
 
 join-message:
-  # Customize the join message whenever a verified Frost Launcher player connects
   enabled: true
-  # Supports <player> and <launcher_version> placeholders
-  format: "<#E0FBFF>❄ <gradient:#FFFFFF:#7DD3FC:#38BDF8><bold>[Frost]</bold></gradient> <yellow><player> joined the game</yellow> <gradient:#BAE6FD:#38BDF8>from Frost Launcher</gradient>"
-  # Optional extra notice if verification finishes after PlayerJoinEvent already ran (disabled to avoid double join lines)
+  # Used when a player connects using Frost Launcher (includes verified Frost badge + custom tag)
+  format: "<tag><yellow><player> joined the game</yellow> <gradient:#BAE6FD:#38BDF8>from Frost Launcher</gradient>"
+  # Used when an always-active tagged player (like D4RKANI or a Pro user) joins from another launcher
+  custom-tag-format: "<tag><yellow><player> joined the game</yellow>"
+  customize-always-active: true
   announce-if-verified-late: false
 
 animation:
@@ -54,27 +112,12 @@ animation:
   join-sound: "minecraft:block.amethyst_block.chime"
   particles:
     enabled: true
-    # Primary swirling frost crystals (SNOWFLAKE works on 1.17+ and maps via ViaBackwards/Geyser)
-    primary: "SNOWFLAKE"
-    # Secondary glowing sparkles (GLOW adds bright cyan/white luminance motes)
-    secondary: "GLOW"
-    # Delicate starlight halo orbiting around the floating [Frost] badge
-    crown-particle: "END_ROD"
-    # Enable pastel icy-cyan & frost-white DUST shimmer ribbons along the spiral
     dust-aura: true
-    # Keep count gentle so mobile Bedrock and older ViaBackwards clients stay smooth
     per-frame-count: 2
     helix-radius: 0.78
   display-aura:
-    # Floating full-bright shining TextDisplay badge shown ONLY to Java 1.19.4+ clients (hidden from Bedrock & <1.19.4)
     enabled: true
     y-offset: 2.38
-    # Light level 0..15 (15 = full emissive glow in dark caves & at night)
     glow-brightness: 15
-    # Keep false so your own badge never appears above your head in 1st person
-    show-to-self: false
-    # Liquid ice specular shine template; {phase} sweeps -1..1 and {sparkle} twinkles automatically
-    shimmer-template: "<#E0FBFF>{sparkle} <gradient:#0284C7:#7DD3FC:#FFFFFF:#BAE6FD:#0284C7:{phase}><bold>[Frost]</bold></gradient> <#E0FBFF>{sparkle}"
     shimmer-steps: 16
-    # Optional explicit frame overrides (leave empty [] to use smooth shimmer-template above)
-    frames: []
+    show-to-self: false
