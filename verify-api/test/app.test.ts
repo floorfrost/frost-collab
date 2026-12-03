@@ -156,3 +156,30 @@ test('rejects tampered signature and expired timestamp', async () => {
     await srv.close()
   }
 })
+
+test('supports Zero-Key collab mode when OPEN_VERIFY_MODE=true and no keys are set', async () => {
+  const srv = await startTestServer({
+    CLIENT_SIGNING_SECRET: '',
+    SERVER_API_KEY: '',
+    OPEN_VERIFY_MODE: 'true',
+    IP_MATCH_MODE: 'username_only',
+  })
+  try {
+    const hbRes = await fetch(`${srv.baseUrl}/api/heartbeat`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username: 'ZeroKeyPlayer', launcherVersion: '0.76.0' }),
+    })
+    assert.equal(hbRes.status, 200)
+
+    const verifyRes = await fetch(`${srv.baseUrl}/api/verify`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username: 'zerokeyplayer' }),
+    }).then(r => r.json()) as any
+    assert.equal(verifyRes.verified, true)
+    assert.equal(verifyRes.launcherVersion, '0.76.0')
+  } finally {
+    await srv.close()
+  }
+})

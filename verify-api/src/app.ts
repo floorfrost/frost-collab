@@ -6,6 +6,7 @@ export type IpMatchMode = 'strict' | 'username_only'
 export interface FrostVerifyApiConfig {
   clientSigningSecret: string
   serverApiKey: string
+  openVerifyMode: boolean
   ipHashSalt: string
   sessionTtlMs: number
   ipMatchMode: IpMatchMode
@@ -30,9 +31,12 @@ export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): FrostVerify
   const ttlRaw = Number(env.SESSION_TTL_MS ?? 180_000)
   const sessionTtlMs = Number.isFinite(ttlRaw) && ttlRaw >= 10_000 ? Math.floor(ttlRaw) : 180_000
   const ipMatchMode: IpMatchMode = env.IP_MATCH_MODE === 'username_only' ? 'username_only' : 'strict'
+  const serverApiKey = (env.SERVER_API_KEY ?? '').trim()
+  const openVerifyMode = env.OPEN_VERIFY_MODE === 'true' || env.OPEN_VERIFY_MODE === '1' || !serverApiKey
   return {
     clientSigningSecret: (env.CLIENT_SIGNING_SECRET ?? '').trim(),
-    serverApiKey: (env.SERVER_API_KEY ?? '').trim(),
+    serverApiKey,
+    openVerifyMode,
     ipHashSalt: (env.IP_HASH_SALT ?? 'frost-default-salt').trim(),
     sessionTtlMs,
     ipMatchMode,
@@ -166,7 +170,7 @@ export async function handleFrostRequest(
   }
 
   if (path === '/api/verify' && (method === 'GET' || method === 'POST')) {
-    if (!checkBearerKey(req.headers, config.serverApiKey)) {
+    if (!config.openVerifyMode && !checkBearerKey(req.headers, config.serverApiKey)) {
       return { status: 401, body: { ok: false, error: 'Invalid server API key' } }
     }
 

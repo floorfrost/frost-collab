@@ -3,10 +3,10 @@
 verify-api:
   # Public URL of your deployed frost-verify-api (no trailing slash)
   url: "https://frost-collab.vercel.app"
-  # Private key shared ONLY between verify-api (SERVER_API_KEY) and this server plugin
-  server-api-key: "change-me-server-api-key"
-  # Must match IP_HASH_SALT in verify-api/.env when send-ip-hash-only is true
-  ip-hash-salt: "change-me-ip-hash-salt"
+  # Optional private key (leave empty "" for Zero-Key Collab mode)
+  server-api-key: ""
+  # Optional IP hash salt (leave empty "" in Zero-Key mode)
+  ip-hash-salt: ""
   # When true, the player IP is hashed locally before querying verify-api (recommended for privacy)
   send-ip-hash-only: true
   # HTTP request timeout in milliseconds

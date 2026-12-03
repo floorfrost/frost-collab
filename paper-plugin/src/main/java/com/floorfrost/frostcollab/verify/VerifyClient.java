@@ -64,9 +64,11 @@ public final class VerifyClient {
 
     public boolean isConfigured() {
         return !apiUrl.isEmpty()
-            && !apiUrl.contains("your-verify-api.example.com")
-            && !serverApiKey.isEmpty()
-            && !serverApiKey.startsWith("change-me");
+            && !apiUrl.contains("your-verify-api.example.com");
+    }
+
+    private boolean hasServerApiKey() {
+        return !serverApiKey.isEmpty() && !serverApiKey.startsWith("change-me");
     }
 
     public CompletableFuture<VerifyResult> verifyAsync(String username, InetSocketAddress remoteAddress) {
@@ -89,13 +91,15 @@ public final class VerifyClient {
 
         HttpRequest request;
         try {
-            request = HttpRequest.newBuilder()
+            HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(URI.create(apiUrl + "/api/verify"))
                 .timeout(Duration.ofMillis(timeoutMs))
-                .header("Authorization", "Bearer " + serverApiKey)
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8))
-                .build();
+                .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8));
+            if (hasServerApiKey()) {
+                builder.header("Authorization", "Bearer " + serverApiKey);
+            }
+            request = builder.build();
         } catch (IllegalArgumentException ex) {
             logger.warning("Invalid verify-api.url configured: " + ex.getMessage());
             return CompletableFuture.completedFuture(VerifyResult.UNVERIFIED);

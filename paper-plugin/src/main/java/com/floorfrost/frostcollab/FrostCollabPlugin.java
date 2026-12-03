@@ -73,7 +73,7 @@ public final class FrostCollabPlugin extends JavaPlugin {
 
         scheduleRecheckTask();
         if (!verifyClient.isConfigured()) {
-            getLogger().warning("verify-api.url or verify-api.server-api-key is still placeholder; use /frostcollab test <player> to preview locally.");
+            getLogger().warning("verify-api.url is not configured; use /frostcollab test <player> to preview locally.");
         }
     }
 
