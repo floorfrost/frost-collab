@@ -1,0 +1,59 @@
+# FrostCollab configuration for Paper 26.3 (ViaBackwards + GeyserMC + Offline-Mode ready)
+
+verify-api:
+  # Public URL of your deployed frost-verify-api (no trailing slash)
+  url: "https://your-verify-api.example.com"
+  # Private key shared ONLY between verify-api (SERVER_API_KEY) and this server plugin
+  server-api-key: "change-me-server-api-key"
+  # Must match IP_HASH_SALT in verify-api/.env when send-ip-hash-only is true
+  ip-hash-salt: "change-me-ip-hash-salt"
+  # When true, the player IP is hashed locally before querying verify-api (recommended for privacy)
+  send-ip-hash-only: true
+  # HTTP request timeout in milliseconds
+  timeout-ms: 3500
+  # Re-check online players every N seconds (0 disables periodic refresh after join)
+  recheck-interval-seconds: 45
+
+offline-security:
+  # Skip Geyser/Floodgate Bedrock accounts so they never collide with Java offline names
+  skip-floodgate-bedrock: true
+  # If true and AuthMe is installed, wait until the player logs in before revealing [Frost] tag & aura
+  require-auth-plugin-login: false
+
+tag:
+  enabled: true
+  # MiniMessage format used for modern Paper chat, tab, and PlaceholderAPI (%frost_tag%)
+  format-modern: "<gradient:#7dd3fc:#e0f2fe><bold>[❄ Frost]</bold></gradient> "
+  # Legacy/ASCII-safe format for scoreboard nametags and Geyser/legacy clients
+  format-legacy-safe: "&b&l[Frost]&r "
+  # Set to false if TAB or LuckPerms already manages nametags using %frost_tag%
+  apply-scoreboard-nametag: true
+  # Set to false if TAB already manages your player tab list using %frost_tag%
+  apply-tab-list-name: true
+  # Prepend tag in Paper AsyncChatEvent (set false if your chat plugin uses %frost_tag%)
+  apply-chat-prefix: true
+  team-name: "00_frost"
+
+animation:
+  enabled: true
+  # Interval in server ticks between particle/display frames (4 ticks = 5 FPS, low bandwidth)
+  tick-interval: 4
+  join-burst: true
+  play-join-sound: true
+  join-sound: "minecraft:block.amethyst_block.chime"
+  particles:
+    enabled: true
+    # Primary particle (SNOWFLAKE works on 1.17+ and maps via ViaBackwards/Geyser)
+    primary: "SNOWFLAKE"
+    secondary: "END_ROD"
+    # Keep count gentle so mobile Bedrock and older ViaBackwards clients stay smooth
+    per-frame-count: 2
+    helix-radius: 0.72
+  display-aura:
+    # Floating animated TextDisplay badge shown ONLY to Java 1.19.4+ clients (hidden from Bedrock & <1.19.4)
+    enabled: true
+    y-offset: 2.38
+    frames:
+      - "<gradient:#38bdf8:#f0f9ff><bold>❄ FROST ❄</bold></gradient>"
+      - "<gradient:#bae6fd:#7dd3fc><bold>✦ FROST ✦</bold></gradient>"
+      - "<gradient:#e0f2fe:#38bdf8><bold>❄ FROST ❄</bold></gradient>"
