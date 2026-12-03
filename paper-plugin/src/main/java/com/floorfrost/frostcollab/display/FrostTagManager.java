@@ -1,8 +1,12 @@
 package com.floorfrost.frostcollab.display;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -11,17 +15,27 @@ import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
 
 /**
- * Manages [Frost] badges across Scoreboard nametags, Tab list, and chat formatting.
+ * Manages [Frost] badges across Scoreboard nametags, Tab list, chat formatting, and Frost Launcher join messages.
  */
 public final class FrostTagManager {
     private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
     private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacyAmpersand();
 
+    private static final String DEFAULT_MODERN_TAG =
+        "<#E0FBFF>❄ <gradient:#FFFFFF:#7DD3FC:#38BDF8:#E0F2FE><bold>[Frost]</bold></gradient> ";
+    private static final String DEFAULT_LEGACY_TAG = "&f&l[&b&lFrost&f&l]&r ";
+    private static final String DEFAULT_JOIN_FORMAT =
+        "<#E0FBFF>❄ <gradient:#FFFFFF:#7DD3FC:#38BDF8><bold>[Frost]</bold></gradient> "
+            + "<yellow><player> joined the game</yellow> <gradient:#BAE6FD:#38BDF8>from Frost Launcher</gradient>";
+
     private boolean enabled;
     private boolean applyScoreboardNametag;
     private boolean applyTabListName;
     private boolean applyChatPrefix;
+    private boolean joinMessageEnabled;
+    private boolean announceIfVerifiedLate;
     private String teamName;
+    private String joinMessageFormat;
     private Component modernTag;
     private Component legacySafeTag;
 
@@ -36,10 +50,15 @@ public final class FrostTagManager {
         this.applyChatPrefix = config.getBoolean("tag.apply-chat-prefix", true);
         this.teamName = config.getString("tag.team-name", "00_frost");
 
-        String modernRaw = config.getString("tag.format-modern", "<gradient:#7dd3fc:#e0f2fe><bold>[❄ Frost]</bold></gradient> ");
-        String legacyRaw = config.getString("tag.format-legacy-safe", "&b&l[Frost]&r ");
-        this.modernTag = MINI_MESSAGE.deserialize(modernRaw == null ? "" : modernRaw);
-        this.legacySafeTag = LEGACY.deserialize(legacyRaw == null ? "" : legacyRaw);
+        String modernRaw = config.getString("tag.format-modern", DEFAULT_MODERN_TAG);
+        String legacyRaw = config.getString("tag.format-legacy-safe", DEFAULT_LEGACY_TAG);
+        this.modernTag = MINI_MESSAGE.deserialize(modernRaw == null || modernRaw.isBlank() ? DEFAULT_MODERN_TAG : modernRaw);
+        this.legacySafeTag = LEGACY.deserialize(legacyRaw == null || legacyRaw.isBlank() ? DEFAULT_LEGACY_TAG : legacyRaw);
+
+        this.joinMessageEnabled = config.getBoolean("join-message.enabled", true);
+        this.announceIfVerifiedLate = config.getBoolean("join-message.announce-if-verified-late", false);
+        String joinRaw = config.getString("join-message.format", DEFAULT_JOIN_FORMAT);
+        this.joinMessageFormat = joinRaw == null || joinRaw.isBlank() ? DEFAULT_JOIN_FORMAT : joinRaw;
     }
 
     public Component getModernTag() {
@@ -52,6 +71,24 @@ public final class FrostTagManager {
 
     public boolean shouldApplyChatPrefix() {
         return enabled && applyChatPrefix;
+    }
+
+    public boolean shouldCustomizeJoinMessage() {
+        return joinMessageEnabled;
+    }
+
+    public boolean shouldAnnounceIfVerifiedLate() {
+        return joinMessageEnabled && announceIfVerifiedLate;
+    }
+
+    public Component formatJoinMessage(String playerName, String launcherVersion) {
+        String safePlayer = playerName == null ? "" : playerName;
+        String safeVersion = launcherVersion == null ? "" : launcherVersion;
+        return MINI_MESSAGE.deserialize(
+            joinMessageFormat,
+            Placeholder.unparsed("player", safePlayer),
+            Placeholder.unparsed("launcher_version", safeVersion)
+        );
     }
 
     public void applyTag(Player player) {
@@ -90,7 +127,7 @@ public final class FrostTagManager {
         Scoreboard scoreboard = Bukkit.getScoreboardManager().getMainScoreboard();
         Team team = scoreboard.getTeam(teamName);
         if (team != null) {
-            for (String entry : SetCopy.copy(team.getEntries())) {
+            for (String entry : copyEntries(team.getEntries())) {
                 team.removeEntry(entry);
             }
         }
@@ -107,9 +144,7 @@ public final class FrostTagManager {
         return team;
     }
 
-    private static final class SetCopy {
-        static java.util.List<String> copy(java.util.Set<String> entries) {
-            return new java.util.ArrayList<>(entries);
-        }
+    private static List<String> copyEntries(Set<String> entries) {
+        return new ArrayList<>(entries);
     }
 }

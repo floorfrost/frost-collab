@@ -3,7 +3,11 @@ plugins {
 }
 
 group = "com.floorfrost"
-version = "1.0.0"
+version = "1.1.0"
+
+val paperApiVersion = providers.gradleProperty("paperApiVersion")
+    .orElse("26.1.1.build.29-alpha")
+    .get()
 
 repositories {
     mavenCentral()
@@ -14,7 +18,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:26.3.build.273-stable")
+    compileOnly("io.papermc.paper:paper-api:$paperApiVersion")
     compileOnly("me.clip:placeholderapi:2.12.3")
     compileOnly("org.geysermc.floodgate:api:2.2.5-SNAPSHOT")
     compileOnly("com.viaversion:viaversion-api:5.12.3")

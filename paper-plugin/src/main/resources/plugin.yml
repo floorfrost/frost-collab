@@ -1,8 +1,8 @@
 name: FrostCollab
-version: 1.0.0
+version: 1.1.0
 main: com.floorfrost.frostcollab.FrostCollabPlugin
-api-version: "26.3"
-description: Frost Launcher player verification, [Frost] tags, and frosted animations for Paper 26.3 with ViaBackwards and GeyserMC support.
+api-version: "26.1"
+description: Universal Frost Launcher player verification, glowing [Frost] badges, frosted particles, and join messages for Paper 26.1 - 26.3.
 authors:
   - Floor Frost Creations
 softdepend:

@@ -50,7 +50,7 @@ public final class ClientCompat {
     }
 
     /**
-     * Return client protocol version via ViaVersion, or -1 if native Paper 26.3 / ViaVersion absent.
+     * Return client protocol version via ViaVersion, or -1 if native Paper 26.1-26.3 / ViaVersion absent.
      */
     public int getProtocolVersion(UUID uuid) {
         if (!viaInstalled || uuid == null) {

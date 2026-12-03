@@ -1,4 +1,5 @@
-# FrostCollab configuration for Paper 26.3 (ViaBackwards + GeyserMC + Offline-Mode ready)
+# FrostCollab configuration for Paper 26.1 - 26.3 (ViaBackwards + GeyserMC + Offline-Mode ready)
+config-version: 2
 
 verify-api:
   # Public URL of your deployed frost-verify-api (no trailing slash)
@@ -11,6 +12,8 @@ verify-api:
   send-ip-hash-only: true
   # HTTP request timeout in milliseconds
   timeout-ms: 3500
+  # Max wait during AsyncPlayerPreLoginEvent so the custom Frost join message fires immediately on join
+  pre-login-timeout-ms: 1800
   # Re-check online players every N seconds (0 disables periodic refresh after join)
   recheck-interval-seconds: 45
 
@@ -23,9 +26,9 @@ offline-security:
 tag:
   enabled: true
   # MiniMessage format used for modern Paper chat, tab, and PlaceholderAPI (%frost_tag%)
-  format-modern: "<gradient:#7dd3fc:#e0f2fe><bold>[❄ Frost]</bold></gradient> "
+  format-modern: "<#E0FBFF>❄ <gradient:#FFFFFF:#7DD3FC:#38BDF8:#E0F2FE><bold>[Frost]</bold></gradient> "
   # Legacy/ASCII-safe format for scoreboard nametags and Geyser/legacy clients
-  format-legacy-safe: "&b&l[Frost]&r "
+  format-legacy-safe: "&f&l[&b&lFrost&f&l]&r "
   # Set to false if TAB or LuckPerms already manages nametags using %frost_tag%
   apply-scoreboard-nametag: true
   # Set to false if TAB already manages your player tab list using %frost_tag%
@@ -34,26 +37,44 @@ tag:
   apply-chat-prefix: true
   team-name: "00_frost"
 
+join-message:
+  # Customize the join message whenever a verified Frost Launcher player connects
+  enabled: true
+  # Supports <player> and <launcher_version> placeholders
+  format: "<#E0FBFF>❄ <gradient:#FFFFFF:#7DD3FC:#38BDF8><bold>[Frost]</bold></gradient> <yellow><player> joined the game</yellow> <gradient:#BAE6FD:#38BDF8>from Frost Launcher</gradient>"
+  # Optional extra notice if verification finishes after PlayerJoinEvent already ran (disabled to avoid double join lines)
+  announce-if-verified-late: false
+
 animation:
   enabled: true
-  # Interval in server ticks between particle/display frames (4 ticks = 5 FPS, low bandwidth)
-  tick-interval: 4
+  # Interval in server ticks between particle/display frames (2 ticks = 10 FPS smooth shine & spiral)
+  tick-interval: 2
   join-burst: true
   play-join-sound: true
   join-sound: "minecraft:block.amethyst_block.chime"
   particles:
     enabled: true
-    # Primary particle (SNOWFLAKE works on 1.17+ and maps via ViaBackwards/Geyser)
+    # Primary swirling frost crystals (SNOWFLAKE works on 1.17+ and maps via ViaBackwards/Geyser)
     primary: "SNOWFLAKE"
-    secondary: "END_ROD"
+    # Secondary glowing sparkles (GLOW adds bright cyan/white luminance motes)
+    secondary: "GLOW"
+    # Delicate starlight halo orbiting around the floating [Frost] badge
+    crown-particle: "END_ROD"
+    # Enable pastel icy-cyan & frost-white DUST shimmer ribbons along the spiral
+    dust-aura: true
     # Keep count gentle so mobile Bedrock and older ViaBackwards clients stay smooth
     per-frame-count: 2
-    helix-radius: 0.72
+    helix-radius: 0.78
   display-aura:
-    # Floating animated TextDisplay badge shown ONLY to Java 1.19.4+ clients (hidden from Bedrock & <1.19.4)
+    # Floating full-bright shining TextDisplay badge shown ONLY to Java 1.19.4+ clients (hidden from Bedrock & <1.19.4)
     enabled: true
     y-offset: 2.38
-    frames:
-      - "<gradient:#38bdf8:#f0f9ff><bold>❄ FROST ❄</bold></gradient>"
-      - "<gradient:#bae6fd:#7dd3fc><bold>✦ FROST ✦</bold></gradient>"
-      - "<gradient:#e0f2fe:#38bdf8><bold>❄ FROST ❄</bold></gradient>"
+    # Light level 0..15 (15 = full emissive glow in dark caves & at night)
+    glow-brightness: 15
+    # Keep false so your own badge never appears above your head in 1st person
+    show-to-self: false
+    # Liquid ice specular shine template; {phase} sweeps -1..1 and {sparkle} twinkles automatically
+    shimmer-template: "<#E0FBFF>{sparkle} <gradient:#0284C7:#7DD3FC:#FFFFFF:#BAE6FD:#0284C7:{phase}><bold>[Frost]</bold></gradient> <#E0FBFF>{sparkle}"
+    shimmer-steps: 16
+    # Optional explicit frame overrides (leave empty [] to use smooth shimmer-template above)
+    frames: []

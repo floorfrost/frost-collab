@@ -71,6 +71,12 @@ public final class FrostCollabCommand implements CommandExecutor, TabCompleter {
                 "Frost preview " + (enabled ? "enabled" : "disabled") + " for " + target.getName() + ".",
                 enabled ? NamedTextColor.AQUA : NamedTextColor.YELLOW
             ));
+            if (enabled && plugin.getTagManager().shouldCustomizeJoinMessage()) {
+                sender.sendMessage(
+                    Component.text("Join preview: ", NamedTextColor.GRAY)
+                        .append(plugin.getTagManager().formatJoinMessage(target.getName(), "preview"))
+                );
+            }
             return true;
         }
 

@@ -1,6 +1,7 @@
 package com.floorfrost.frostcollab.listeners;
 
 import com.floorfrost.frostcollab.FrostCollabPlugin;
+import com.floorfrost.frostcollab.verify.VerifyClient;
 import io.papermc.paper.chat.ChatRenderer;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
@@ -8,12 +9,13 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
 /**
- * Coordinates join verification, chat prefix rendering, world transitions, and quit cleanup.
+ * Coordinates pre-login verification, Frost Launcher join messages, chat badges, world changes, and cleanup.
  */
 public final class PlayerLifecycleListener implements Listener {
     private final FrostCollabPlugin plugin;
@@ -23,6 +25,14 @@ public final class PlayerLifecycleListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
+    public void onAsyncPreLogin(AsyncPlayerPreLoginEvent event) {
+        if (event.getLoginResult() != AsyncPlayerPreLoginEvent.Result.ALLOWED) {
+            return;
+        }
+        plugin.preLoginVerifySync(event.getName(), event.getUniqueId(), event.getAddress());
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
     public void onPlayerJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         plugin.getAnimationManager().syncViewerVisibility(player);
@@ -30,7 +40,17 @@ public final class PlayerLifecycleListener implements Listener {
         if (plugin.shouldWaitForAuthPlugin()) {
             return;
         }
-        plugin.verifyAndActivateAsync(player);
+
+        VerifyClient.VerifyResult cached = plugin.consumePreLoginVerification(player);
+        if (cached.verified()) {
+            plugin.activateVerifiedPlayer(player, cached.launcherVersion(), true);
+            if (plugin.getTagManager().shouldCustomizeJoinMessage() && event.joinMessage() != null) {
+                event.joinMessage(plugin.getTagManager().formatJoinMessage(player.getName(), cached.launcherVersion()));
+            }
+            return;
+        }
+
+        plugin.verifyAndActivateAsync(player, true);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

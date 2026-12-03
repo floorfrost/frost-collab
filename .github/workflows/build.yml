@@ -31,11 +31,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.1.0'
-      - name: Build FrostCollab.jar
+      - name: Verify API compatibility on Paper 26.1.2, 26.2, and 26.3
         working-directory: paper-plugin
-        run: gradle build --no-daemon
+        run: |
+          gradle compileJava --no-daemon -PpaperApiVersion=26.1.2.build.74-stable
+          gradle compileJava --no-daemon -PpaperApiVersion=26.2.build.135-stable
+          gradle compileJava --no-daemon -PpaperApiVersion=26.3.build.273-stable
+      - name: Build universal FrostCollab.jar (Paper 26.1 API baseline for 26.1 - 26.3)
+        working-directory: paper-plugin
+        run: gradle clean build --no-daemon -PpaperApiVersion=26.1.1.build.29-alpha
       - name: Upload FrostCollab.jar artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FrostCollab-paper-26.3
+          name: FrostCollab-universal-paper-26.1-to-26.3
           path: paper-plugin/build/libs/FrostCollab-*.jar
