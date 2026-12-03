@@ -1,5 +1,7 @@
 # Dependencies & build outputs
 node_modules/
+dist/
+verify-api/dist/
 .gradle/
 build/
 paper-plugin/.gradle/

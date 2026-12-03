@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
-import { handleFrostRequest, loadApiConfig } from './app.ts'
-import { createSessionStore } from './store.ts'
+import { handleFrostRequest, loadApiConfig } from './app.js'
+import { createSessionStore } from './store.js'
 
 const MAX_BODY_BYTES = 16 * 1024
 

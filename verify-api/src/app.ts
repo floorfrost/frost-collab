@@ -1,5 +1,5 @@
-import { hashIp, normalizeIp, timingSafeEqualText, verifySignedHeaders } from './crypto.ts'
-import type { FrostSessionRecord, SessionStore } from './store.ts'
+import { hashIp, normalizeIp, timingSafeEqualText, verifySignedHeaders } from './crypto.js'
+import type { FrostSessionRecord, SessionStore } from './store.js'
 
 export type IpMatchMode = 'strict' | 'username_only'
 
@@ -83,6 +83,20 @@ export async function handleFrostRequest(
   const parsedUrl = new URL(req.url, 'http://localhost')
   const path = parsedUrl.pathname.replace(/\/+$/, '') || '/'
   const method = req.method.toUpperCase()
+
+  if (path === '/' && method === 'GET') {
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        service: 'frost-verify-api',
+        status: 'running',
+        store: store.kind,
+        ipMatchMode: config.ipMatchMode,
+        endpoints: ['/health', '/api/heartbeat', '/api/verify'],
+      },
+    }
+  }
 
   if ((path === '/health' || path === '/api/health') && method === 'GET') {
     return {

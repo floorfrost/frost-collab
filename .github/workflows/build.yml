@@ -16,7 +16,9 @@ jobs:
           node-version: '22'
       - name: Run verify-api tests
         working-directory: verify-api
-        run: npm test
+        run: |
+          npm install --no-audit --no-fund
+          npm test
 
   build-paper-plugin:
     runs-on: ubuntu-latest

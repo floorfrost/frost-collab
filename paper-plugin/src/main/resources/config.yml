@@ -2,7 +2,7 @@
 
 verify-api:
   # Public URL of your deployed frost-verify-api (no trailing slash)
-  url: "https://your-verify-api.example.com"
+  url: "https://frost-collab.vercel.app"
   # Private key shared ONLY between verify-api (SERVER_API_KEY) and this server plugin
   server-api-key: "change-me-server-api-key"
   # Must match IP_HASH_SALT in verify-api/.env when send-ip-hash-only is true

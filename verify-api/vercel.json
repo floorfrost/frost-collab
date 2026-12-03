@@ -1,7 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["iad1"],
+  "fluid": true,
   "rewrites": [
-    { "source": "/health", "destination": "/api/health" },
-    { "source": "/api/(.*)", "destination": "/api/$1" }
+    { "source": "/", "destination": "/api/index?__route=/" },
+    { "source": "/health", "destination": "/api/index?__route=/health" },
+    { "source": "/api/heartbeat", "destination": "/api/index?__route=/api/heartbeat" },
+    { "source": "/api/verify", "destination": "/api/index?__route=/api/verify" },
+    { "source": "/api/health", "destination": "/api/index?__route=/api/health" }
   ]
 }

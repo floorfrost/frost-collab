@@ -10,7 +10,7 @@ export interface FrostSessionRecord {
 }
 
 export interface SessionStore {
-  readonly kind: 'memory' | 'upstash'
+  readonly kind: 'memory' | 'upstash' | 'vercel-cache'
   upsert(key: string, record: FrostSessionRecord, ttlMs: number): Promise<void>
   find(key: string, nowMs?: number): Promise<FrostSessionRecord | undefined>
   remove(key: string): Promise<void>
@@ -72,6 +72,74 @@ export class MemorySessionStore implements SessionStore {
       return false
     }
     this.nonces.set(nonce, nowMs + ttlMs)
+    return true
+  }
+}
+
+/**
+ * Vercel Runtime Cache store (regional, zero-config on Vercel Hobby/Pro) with local warm fallback.
+ */
+export class VercelRuntimeCacheStore implements SessionStore {
+  readonly kind = 'vercel-cache' as const
+  private fallback = new MemorySessionStore()
+
+  private async getRuntimeCache() {
+    const mod = await import('@vercel/functions')
+    return mod.getCache({ namespace: 'frostcollab' })
+  }
+
+  async upsert(key: string, record: FrostSessionRecord, ttlMs: number): Promise<void> {
+    await this.fallback.upsert(key, record, ttlMs)
+    try {
+      const cache = await this.getRuntimeCache()
+      const ttlSeconds = Math.max(30, Math.ceil(ttlMs / 1000))
+      await cache.set(`sess:${key}`, record, {
+        ttl: ttlSeconds,
+        tags: ['frost-sessions'],
+      })
+    } catch {
+      // Keep warm in-memory fallback if runtime cache is unavailable.
+    }
+  }
+
+  async find(key: string, nowMs = Date.now()): Promise<FrostSessionRecord | undefined> {
+    try {
+      const cache = await this.getRuntimeCache()
+      const cached = (await cache.get(`sess:${key}`)) as FrostSessionRecord | null
+      if (cached && cached.expiresAt > nowMs) {
+        return cached
+      }
+    } catch {
+      // Fall back to warm process memory.
+    }
+    return this.fallback.find(key, nowMs)
+  }
+
+  async remove(key: string): Promise<void> {
+    await this.fallback.remove(key)
+    try {
+      const cache = await this.getRuntimeCache()
+      await cache.delete(`sess:${key}`)
+    } catch {
+      // Ignore cache delete errors on exit.
+    }
+  }
+
+  async consumeNonce(nonce: string, ttlMs: number, nowMs = Date.now()): Promise<boolean> {
+    const localOk = await this.fallback.consumeNonce(nonce, ttlMs, nowMs)
+    if (!localOk) return false
+    try {
+      const cache = await this.getRuntimeCache()
+      const existing = (await cache.get(`nonce:${nonce}`)) as number | null
+      if (typeof existing === 'number' && existing > nowMs) {
+        return false
+      }
+      await cache.set(`nonce:${nonce}`, nowMs + ttlMs, {
+        ttl: Math.max(60, Math.ceil(ttlMs / 1000)),
+      })
+    } catch {
+      // Proceed with warm fallback check.
+    }
     return true
   }
 }
@@ -147,6 +215,9 @@ export function createSessionStore(env: NodeJS.ProcessEnv = process.env): Sessio
   const token = env.UPSTASH_REDIS_REST_TOKEN?.trim()
   if (url && token) {
     return new UpstashSessionStore(url, token)
+  }
+  if (env.VERCEL === '1') {
+    return new VercelRuntimeCacheStore()
   }
   return new MemorySessionStore()
 }

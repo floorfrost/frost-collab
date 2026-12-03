@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { hashIp, signFrostPayload } from '../src/crypto.ts'
-import { createFrostVerifyServer } from '../src/server.ts'
+import { hashIp, signFrostPayload } from '../src/crypto.js'
+import { createFrostVerifyServer } from '../src/server.js'
 
 const TEST_ENV: NodeJS.ProcessEnv = {
   CLIENT_SIGNING_SECRET: 'client-signing-secret-123',
