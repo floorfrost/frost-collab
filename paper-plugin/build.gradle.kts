@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "com.floorfrost"
-version = "1.2.0"
+version = "1.3.0"
 
 val paperApiVersion = providers.gradleProperty("paperApiVersion")
     .orElse("26.1.1.build.29-alpha")

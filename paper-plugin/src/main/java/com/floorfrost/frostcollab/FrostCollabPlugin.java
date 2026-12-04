@@ -34,7 +34,7 @@ import org.bukkit.scheduler.BukkitTask;
  * Main entrypoint for FrostCollab on Paper 26.1 - 26.3 (presets, self-effect pause, and launcher verification).
  */
 public final class FrostCollabPlugin extends JavaPlugin {
-    private static final int CURRENT_CONFIG_VERSION = 3;
+    private static final int CURRENT_CONFIG_VERSION = 4;
     private static final long PRE_LOGIN_CACHE_TTL_MS = 30_000L;
 
     private record CachedVerification(VerifyClient.VerifyResult result, long expiresAtMs) {}
@@ -614,6 +614,25 @@ public final class FrostCollabPlugin extends JavaPlugin {
             if (!cfg.isSet("animation.display-aura.glow-brightness")) {
                 cfg.set("animation.display-aura.glow-brightness", 15);
             }
+        }
+
+        // Upgrade v3 -> v4: separate inline nametag/chat/tab badge from overhead TextDisplay
+        cfg.set("presets.frost.overhead-enabled", true);
+        String currentFrostShimmer = cfg.getString("presets.frost.shimmer-template", "");
+        if (currentFrostShimmer.isBlank() || currentFrostShimmer.contains("[Frost]")) {
+            cfg.set(
+                "presets.frost.shimmer-template",
+                "<#E0FBFF>{sparkle} <gradient:#0284C7:#7DD3FC:#FFFFFF:#BAE6FD:#0284C7:{phase}><bold>Frost Launcher</bold></gradient> <#E0FBFF>{sparkle}"
+            );
+        }
+        if (!cfg.isSet("presets.dark.overhead-enabled")) {
+            cfg.set("presets.dark.overhead-enabled", false);
+        }
+        if (!cfg.isSet("presets.pro.overhead-enabled")) {
+            cfg.set("presets.pro.overhead-enabled", false);
+        }
+        if (!cfg.isSet("presets.owner.overhead-enabled")) {
+            cfg.set("presets.owner.overhead-enabled", true);
         }
 
         cfg.set("config-version", CURRENT_CONFIG_VERSION);

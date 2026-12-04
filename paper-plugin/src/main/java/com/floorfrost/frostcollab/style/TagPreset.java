@@ -31,6 +31,7 @@ public final class TagPreset {
     private final Particle.DustOptions dustPrimary;
     private final Particle.DustOptions dustSecondary;
     private final Color backdropColor;
+    private final boolean overheadEnabled;
     private final String shimmerTemplate;
     private final List<String> sparkleGlyphs;
 
@@ -46,6 +47,7 @@ public final class TagPreset {
         Color dustPrimaryColor,
         Color dustSecondaryColor,
         Color backdropColor,
+        boolean overheadEnabled,
         String shimmerTemplate,
         List<String> sparkleGlyphs
     ) {
@@ -62,6 +64,7 @@ public final class TagPreset {
         this.dustPrimary = new Particle.DustOptions(dustPrimaryColor != null ? dustPrimaryColor : Color.fromRGB(56, 189, 248), 0.85f);
         this.dustSecondary = new Particle.DustOptions(dustSecondaryColor != null ? dustSecondaryColor : Color.fromRGB(224, 248, 255), 0.78f);
         this.backdropColor = backdropColor != null ? backdropColor : Color.fromARGB(135, 8, 34, 68);
+        this.overheadEnabled = overheadEnabled;
         this.shimmerTemplate = shimmerTemplate;
         this.sparkleGlyphs = (sparkleGlyphs == null || sparkleGlyphs.isEmpty()) ? DEFAULT_SPARKLES : List.copyOf(sparkleGlyphs);
     }
@@ -80,12 +83,13 @@ public final class TagPreset {
         Color dust1 = parseRgbHex(section.getString("dust-primary"), defaults.dustPrimary().getColor());
         Color dust2 = parseRgbHex(section.getString("dust-secondary"), defaults.dustSecondary().getColor());
         Color backdrop = parseArgbHex(section.getString("backdrop-argb"), defaults.backdropColor());
+        boolean overhead = section.getBoolean("overhead-enabled", defaults.overheadEnabled());
         String shimmer = section.getString("shimmer-template", defaults.shimmerTemplate());
         List<String> sparkles = section.getStringList("sparkles");
         if (sparkles.isEmpty()) {
             sparkles = defaults.sparkleGlyphs();
         }
-        return new TagPreset(id, displayName, modern, legacy, color, primary, secondary, crown, dust1, dust2, backdrop, shimmer, sparkles);
+        return new TagPreset(id, displayName, modern, legacy, color, primary, secondary, crown, dust1, dust2, backdrop, overhead, shimmer, sparkles);
     }
 
     public String formatShimmerLine(double phase, int frameIndex, int totalFrames) {
@@ -111,6 +115,7 @@ public final class TagPreset {
             this.dustPrimary.getColor(),
             this.dustSecondary.getColor(),
             this.backdropColor,
+            this.overheadEnabled,
             this.shimmerTemplate,
             this.sparkleGlyphs
         );
@@ -166,6 +171,10 @@ public final class TagPreset {
 
     public Color backdropColor() {
         return backdropColor;
+    }
+
+    public boolean overheadEnabled() {
+        return overheadEnabled;
     }
 
     public String shimmerTemplate() {

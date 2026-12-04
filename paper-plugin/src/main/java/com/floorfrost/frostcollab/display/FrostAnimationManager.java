@@ -215,10 +215,14 @@ public final class FrostAnimationManager {
                 renderPlayerAura(player, style, angleA, angleB, verticalWave);
             }
 
-            if (displayAuraEnabled) {
+            if (displayAuraEnabled && style.hasOverhead()) {
                 List<Component> frames = getFramesForStyle(style);
-                Component currentFrame = frames.get(frameIndex % frames.size());
-                updateFloatingDisplay(player, style, currentFrame);
+                if (!frames.isEmpty()) {
+                    Component currentFrame = frames.get(frameIndex % frames.size());
+                    updateFloatingDisplay(player, style, currentFrame);
+                } else {
+                    removePlayerEffects(uuid);
+                }
             } else {
                 removePlayerEffects(uuid);
             }
@@ -255,7 +259,7 @@ public final class FrostAnimationManager {
         if (tickCounter % 3 == 0) {
             double crownAngle = angleA * 1.4;
             double crownRadius = 0.42;
-            double haloHeight = displayYOffset + (style.isDual() ? DUAL_BADGE_EXTRA_Y_OFFSET : 0.0) - 0.14;
+            double haloHeight = displayYOffset + (style.hasStackedOverhead() ? DUAL_BADGE_EXTRA_Y_OFFSET : 0.0) - 0.14;
             Location haloPoint = base.clone().add(
                 Math.cos(crownAngle) * crownRadius,
                 haloHeight,
@@ -270,7 +274,7 @@ public final class FrostAnimationManager {
 
     private void updateFloatingDisplay(Player owner, ResolvedStyle style, Component frameText) {
         UUID uuid = owner.getUniqueId();
-        double baseY = displayYOffset + (style.isDual() ? DUAL_BADGE_EXTRA_Y_OFFSET : 0.0) - (owner.isSneaking() ? 0.30 : 0.0);
+        double baseY = displayYOffset + (style.hasStackedOverhead() ? DUAL_BADGE_EXTRA_Y_OFFSET : 0.0) - (owner.isSneaking() ? 0.30 : 0.0);
         Location target = owner.getLocation().add(0, baseY, 0);
         ActiveDisplay active = floatingDisplays.get(uuid);
         TextDisplay display = active != null ? active.entity() : null;
@@ -280,7 +284,8 @@ public final class FrostAnimationManager {
             if (display != null && display.isValid()) {
                 display.remove();
             }
-            Color backdrop = style.primary().backdropColor();
+            TagPreset backdropPreset = style.overheadBackdropPreset();
+            Color backdrop = backdropPreset != null ? backdropPreset.backdropColor() : style.primary().backdropColor();
             TextDisplay spawnedDisplay = owner.getWorld().spawn(target, TextDisplay.class, spawned -> {
                 spawned.setPersistent(false);
                 spawned.setVisibleByDefault(false);
@@ -311,16 +316,22 @@ public final class FrostAnimationManager {
     }
 
     private static List<Component> buildShimmerFrames(ResolvedStyle style, int steps) {
+        List<TagPreset> overhead = style.overheadPresets();
+        if (overhead.isEmpty()) {
+            return List.of();
+        }
         List<Component> frames = new ArrayList<>(steps);
-        TagPreset primary = style.primary();
-        TagPreset extra = style.extra();
         for (int i = 0; i < steps; i++) {
             double phase = -1.0 + (2.0 * i / steps);
-            String primaryLine = primary.formatShimmerLine(phase, i, steps);
-            String fullMarkup = extra != null
-                ? extra.formatShimmerLine(-phase, i, steps) + "\n" + primaryLine
-                : primaryLine;
-            frames.add(MINI_MESSAGE.deserialize(fullMarkup));
+            StringBuilder markup = new StringBuilder();
+            for (int j = 0; j < overhead.size(); j++) {
+                if (j > 0) {
+                    markup.append('\n');
+                }
+                double linePhase = (j % 2 == 0) ? phase : -phase;
+                markup.append(overhead.get(j).formatShimmerLine(linePhase, i, steps));
+            }
+            frames.add(MINI_MESSAGE.deserialize(markup.toString()));
         }
         return List.copyOf(frames);
     }

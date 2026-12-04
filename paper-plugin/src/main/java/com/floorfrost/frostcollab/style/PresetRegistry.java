@@ -1,5 +1,6 @@
 package com.floorfrost.frostcollab.style;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -21,12 +22,44 @@ public final class PresetRegistry {
             return extra != null;
         }
 
+        public List<TagPreset> overheadPresets() {
+            List<TagPreset> list = new ArrayList<>(2);
+            if (extra != null && extra.overheadEnabled()) {
+                list.add(extra);
+            }
+            if (primary.overheadEnabled()) {
+                list.add(primary);
+            }
+            return list;
+        }
+
+        public boolean hasOverhead() {
+            return (extra != null && extra.overheadEnabled()) || primary.overheadEnabled();
+        }
+
+        public boolean hasStackedOverhead() {
+            return extra != null && extra.overheadEnabled() && primary.overheadEnabled();
+        }
+
+        public TagPreset overheadBackdropPreset() {
+            if (extra != null && extra.overheadEnabled()) {
+                return extra;
+            }
+            return primary.overheadEnabled() ? primary : null;
+        }
+
         public Component combinedModernTag() {
-            return extra != null ? primary.modernTag().append(extra.modernTag()) : primary.modernTag();
+            if (extra == null || (extra.overheadEnabled() && !primary.overheadEnabled())) {
+                return primary.modernTag();
+            }
+            return primary.modernTag().append(extra.modernTag());
         }
 
         public Component combinedLegacyTag() {
-            return extra != null ? primary.legacyTag().append(extra.legacyTag()) : primary.legacyTag();
+            if (extra == null || (extra.overheadEnabled() && !primary.overheadEnabled())) {
+                return primary.legacyTag();
+            }
+            return primary.legacyTag().append(extra.legacyTag());
         }
 
         public String teamName() {
@@ -117,7 +150,8 @@ public final class PresetRegistry {
             Color.fromRGB(56, 189, 248),
             Color.fromRGB(224, 248, 255),
             Color.fromARGB(135, 8, 34, 68),
-            "<#E0FBFF>{sparkle} <gradient:#0284C7:#7DD3FC:#FFFFFF:#BAE6FD:#0284C7:{phase}><bold>[Frost]</bold></gradient> <#E0FBFF>{sparkle}",
+            true,
+            "<#E0FBFF>{sparkle} <gradient:#0284C7:#7DD3FC:#FFFFFF:#BAE6FD:#0284C7:{phase}><bold>Frost Launcher</bold></gradient> <#E0FBFF>{sparkle}",
             List.of("❄", "✦", "❄", "✧")
         ));
 
@@ -133,6 +167,7 @@ public final class PresetRegistry {
             Color.fromRGB(168, 85, 247),
             Color.fromRGB(232, 121, 249),
             Color.fromARGB(145, 34, 8, 58),
+            false,
             "<#F3E8FF>{sparkle} <gradient:#7E22CE:#C084FC:#FFFFFF:#E879F9:#7E22CE:{phase}><bold>[Dark]</bold></gradient> <#F3E8FF>{sparkle}",
             List.of("✦", "✧", "✦", "◆")
         ));
@@ -149,6 +184,7 @@ public final class PresetRegistry {
             Color.fromRGB(29, 78, 216),
             Color.fromRGB(30, 58, 138),
             Color.fromARGB(145, 7, 22, 59),
+            false,
             "<#DBEAFE>{sparkle} <gradient:#1E3A8A:#2563EB:#BFDBFE:#1D4ED8:#1E3A8A:{phase}><bold>[Pro]</bold></gradient> <#DBEAFE>{sparkle}",
             List.of("⚡", "✦", "⚡", "✧")
         ));
@@ -165,6 +201,7 @@ public final class PresetRegistry {
             Color.fromRGB(234, 179, 8),
             Color.fromRGB(254, 240, 138),
             Color.fromARGB(145, 46, 32, 4),
+            true,
             "<#FEF9C3>★ <gradient:#CA8A04:#FDE047:#FFFFFF:#FEF08A:#CA8A04:{phase}><bold>[Owner]</bold></gradient> <#FEF9C3>★",
             List.of("★", "✦", "★", "✧")
         ));

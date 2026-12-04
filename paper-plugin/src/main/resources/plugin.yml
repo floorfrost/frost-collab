@@ -1,5 +1,5 @@
 name: FrostCollab
-version: 1.2.0
+version: 1.3.0
 main: com.floorfrost.frostcollab.FrostCollabPlugin
 api-version: "26.1"
 description: Universal Frost Launcher verification, custom glow/particle tags (Frost, Dark, Owner, Pro), and self-effect toggle for Paper 26.1 - 26.3.

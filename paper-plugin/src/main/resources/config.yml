@@ -1,5 +1,5 @@
 # FrostCollab configuration for Paper 26.1 - 26.3 (ViaBackwards + GeyserMC + Offline-Mode ready)
-config-version: 3
+config-version: 4
 
 verify-api:
   # Public URL of your deployed frost-verify-api (no trailing slash)
@@ -54,6 +54,8 @@ presets:
     tag-modern: "<#E0FBFF>❄ <gradient:#FFFFFF:#7DD3FC:#38BDF8:#E0F2FE><bold>[Frost]</bold></gradient> "
     tag-legacy-safe: "&f&l[&b&lFrost&f&l]&r "
     team-color: "aqua"
+    overhead-enabled: true
+    shimmer-template: "<#E0FBFF>{sparkle} <gradient:#0284C7:#7DD3FC:#FFFFFF:#BAE6FD:#0284C7:{phase}><bold>Frost Launcher</bold></gradient> <#E0FBFF>{sparkle}"
     primary-particle: "SNOWFLAKE"
     secondary-particle: "GLOW"
     crown-particle: "END_ROD"
@@ -65,6 +67,7 @@ presets:
     tag-modern: "<#F3E8FF>✦ <gradient:#FFFFFF:#E879F9:#A855F7:#C084FC><bold>[Dark]</bold></gradient> "
     tag-legacy-safe: "&5&l[&d&lDark&5&l]&r "
     team-color: "light_purple"
+    overhead-enabled: false
     primary-particle: "WITCH"
     secondary-particle: "PORTAL"
     crown-particle: "WITCH"
@@ -76,6 +79,7 @@ presets:
     tag-modern: "<#DBEAFE>⚡ <gradient:#93C5FD:#2563EB:#1E3A8A:#60A5FA><bold>[Pro]</bold></gradient> "
     tag-legacy-safe: "&1&l[&9&lPro&1&l]&r "
     team-color: "blue"
+    overhead-enabled: false
     primary-particle: "NAUTILUS"
     secondary-particle: "ENCHANT"
     crown-particle: "NAUTILUS"
@@ -87,6 +91,7 @@ presets:
     tag-modern: "<#FEF9C3>★ <gradient:#FFFFFF:#FDE047:#EAB308:#FEF08A><bold>[Owner]</bold></gradient> "
     tag-legacy-safe: "&6&l[&e&lOwner&6&l]&r "
     team-color: "yellow"
+    overhead-enabled: true
     primary-particle: "WAX_ON"
     secondary-particle: "END_ROD"
     crown-particle: "END_ROD"
