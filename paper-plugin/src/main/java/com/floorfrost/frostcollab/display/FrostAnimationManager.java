@@ -12,13 +12,14 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
-import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -363,6 +364,9 @@ public final class FrostAnimationManager {
             return null;
         }
         NamespacedKey key = NamespacedKey.fromString(keyRaw.trim().toLowerCase(Locale.ROOT));
-        return key != null ? Registry.SOUNDS.get(key) : null;
+        if (key == null) {
+            return null;
+        }
+        return RegistryAccess.registryAccess().getRegistry(RegistryKey.SOUND_EVENT).get(key);
     }
 }

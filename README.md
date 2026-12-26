@@ -1,10 +1,10 @@
-# FrostCollab — Frost Launcher × Paper 26.3 Integration
+# FrostCollab — Frost Launcher × Paper 1.21.11 - 26.4+ Integration
 
 Separate collab workspace keeping server/API files out of the Frost Launcher repository.
 
 ## Structure
 - `verify-api/` — Signed session verification API (Node 22+ standalone/Docker or Vercel + Upstash Redis REST).
-- `paper-plugin/` — `FrostCollab` Paper 26.3 plugin (Java 25, Gradle 9.1+, ViaBackwards + GeyserMC + offline-mode safe).
+- `paper-plugin/` — `FrostCollab` universal Paper 1.21.11+ plugin (supports 1.21.11, 26.1, 26.2, 26.3, 26.4+, Java 21+, Gradle 9.1+, ViaBackwards + GeyserMC + offline-mode safe).
 - Frost Launcher client integration lives in `Minecraft lancher/fl-runtime/launch/pluginFrostPresence.ts`.
 
 ---
@@ -41,18 +41,18 @@ Or drop a `frost-collab.json` file inside the launcher's AppData folder (`%APPDA
 
 ---
 
-## 3. Build & Install `FrostCollab.jar` on Paper 26.3
+## 3. Build & Install `FrostCollab.jar` on Paper 1.21.11 - 26.4+
 ### Build `.jar`
-- **Via GitHub Actions (recommended if JDK 25 isn't installed locally):** Push `Frost-Collab/` to GitHub and download `FrostCollab-1.0.0.jar` from the `Build FrostCollab Plugin & Test Verify API` workflow artifact.
-- **Locally (requires JDK 25 + Gradle 9.1+):**
+- **Via GitHub Actions (recommended if JDK 21 isn't installed locally):** Push `Frost-Collab/` to GitHub and download `FrostCollab-1.4.0.jar` from the `Build FrostCollab Plugin & Test Verify API` workflow artifact (or download it from GitHub Releases).
+- **Locally (requires JDK 21 + Gradle 9.1+; JDK 25 only needed to compile-check against Paper 26.x APIs):**
   ```bash
   cd paper-plugin
   gradle build
   ```
-  Output lands at `paper-plugin/build/libs/FrostCollab-1.0.0.jar`.
+  Output lands at `paper-plugin/build/libs/FrostCollab-1.4.0.jar`.
 
 ### Partner Server Setup (`plugins/FrostCollab/config.yml`)
-1. Drop `FrostCollab-1.0.0.jar` into the Paper 26.3 `plugins/` folder and restart once.
+1. Drop `FrostCollab-1.4.0.jar` into the Paper `plugins/` folder (1.21.11 or 26.1+) and restart once.
 2. Edit `plugins/FrostCollab/config.yml`:
    - Set `verify-api.url` to your deployed `verify-api` URL.
    - Set `verify-api.server-api-key` to `SERVER_API_KEY`.

@@ -1,4 +1,4 @@
-# FrostCollab configuration for Paper 26.1 - 26.3 (ViaBackwards + GeyserMC + Offline-Mode ready)
+# FrostCollab configuration for Paper 1.21.11 - 26.4+ (ViaBackwards + GeyserMC + Offline-Mode ready)
 config-version: 4
 
 verify-api:

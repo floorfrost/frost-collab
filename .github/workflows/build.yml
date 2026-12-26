@@ -27,21 +27,27 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
+          java-version: '21'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.1.0'
-      - name: Verify API compatibility on Paper 26.1.2, 26.2, and 26.3
+          gradle-version: '9.9.0'
+      - name: Verify API compatibility on Paper 1.21.11 and 26.1 - 26.4
         working-directory: paper-plugin
         run: |
+          gradle compileJava --no-daemon -PpaperApiVersion=1.21.11-R0.1-SNAPSHOT
           gradle compileJava --no-daemon -PpaperApiVersion=26.1.2.build.74-stable
           gradle compileJava --no-daemon -PpaperApiVersion=26.2.build.135-stable
-          gradle compileJava --no-daemon -PpaperApiVersion=26.3.build.273-stable
-      - name: Build universal FrostCollab.jar (Paper 26.1 API baseline for 26.1 - 26.3)
+          gradle compileJava --no-daemon -PpaperApiVersion=26.3.build.278-stable
+          gradle compileJava --no-daemon -PpaperApiVersion=26.4.1.build.90-beta
+      - name: Build & test universal FrostCollab.jar (Paper 1.21.11 Java 21 baseline for 1.21.11 - 26.4+)
         working-directory: paper-plugin
-        run: gradle clean build --no-daemon -PpaperApiVersion=26.1.1.build.29-alpha
+        run: gradle clean build --no-daemon -PpaperApiVersion=1.21.11-R0.1-SNAPSHOT
       - name: Upload FrostCollab.jar artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FrostCollab-universal-paper-26.1-to-26.3
+          name: FrostCollab-universal-paper-1.21.11-and-26.x
           path: paper-plugin/build/libs/FrostCollab-*.jar

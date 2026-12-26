@@ -31,7 +31,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
 /**
- * Main entrypoint for FrostCollab on Paper 26.1 - 26.3 (presets, self-effect pause, and launcher verification).
+ * Main entrypoint for FrostCollab on Paper 1.21.11+ (1.21.11 through 26.4+).
  */
 public final class FrostCollabPlugin extends JavaPlugin {
     private static final int CURRENT_CONFIG_VERSION = 4;
